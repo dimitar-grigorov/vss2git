@@ -1,4 +1,4 @@
-﻿/* Copyright 2009 HPDI, LLC
+/* Copyright 2009 HPDI, LLC
  * 
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,6 +23,11 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Hpdi.VssLogicalLib;
+using Dictionaries;
+using System.Net.Http.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json;
+
 
 namespace Hpdi.Vss2Git
 {
@@ -77,6 +82,14 @@ namespace Hpdi.Vss2Git
                 // IMPORTANT: Use 'using' statement to ensure Dispose() is called
                 using (IGitRepository git = CreateGitRepository(repoPath))
                 {
+                    //Load user emails
+                    var UserEmails = new Dictionary<string, string>();
+
+                    if(File.Exists("UserEmails.json"))
+                    {
+                        UserEmails = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText("UserEmails.json"));
+                    };
+                    
                     // Determine encoding: use UTF-8 if transcoding, otherwise use VssEncoding as-is
                     var encoding = config.TranscodeComments ? Encoding.UTF8 : config.VssEncoding;
                     git.CommitEncoding = encoding;
@@ -177,7 +190,8 @@ namespace Hpdi.Vss2Git
                         if (needCommit && !skipGitOperations)
                         {
                             LogStatus(work, "Committing " + changesetDesc);
-                            if (CommitChangeset(git, changeset))
+
+                            if (CommitChangeset(git, changeset, UserEmails))
                             {
                                 ++commitCount;
 
@@ -709,15 +723,18 @@ namespace Hpdi.Vss2Git
             }
         }
 
-        private bool CommitChangeset(IGitRepository git, Changeset changeset)
+        private bool CommitChangeset(IGitRepository git, Changeset changeset, Dictionary<string, string> UserEmails)
         {
             var result = false;
             var paths = pendingChangedPaths.ToArray();
             pendingChangedPaths.Clear();
             AbortRetryIgnore(delegate
             {
+                string email = null;
+                UserEmails.TryGetValue(changeset.User.ToUpperInvariant(),out email);
+
                 result = git.AddAll(paths) &&
-                    git.Commit(changeset.User, GetEmail(changeset.User),
+                    git.Commit(changeset.User, email ?? GetEmail(changeset.User),
                     changeset.Comment ?? config.DefaultComment, changeset.DateTime);
             });
             return result;
