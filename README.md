@@ -27,7 +27,7 @@ The [original vss2git](https://github.com/trevorr/vss2git) stopped at .NET Frame
 - **Built-in verification** (`Vss2Git.Cli verify`) to diff a migration against a VSS working copy.
 - **Database repair helper** (`vss_analyze.cmd`) wrapping `Analyze.exe` for diagnostic scans and multi-pass repair.
 - **Performance instrumentation** (`--perf`) and VssItem caching for faster reads.
-- **Git integration** — Add user emails from JSON file
+- **Git integration** — Add user emails from JSON file (`JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText("UserEmails.json")`)
 
 ### Bug fixes
 - **Project move corruption** — MoveFrom/MoveTo ordering corrupted the source path.
